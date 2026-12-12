@@ -1,0 +1,9 @@
+name: productpulse
+version: '1.0'
+config-version: 2
+profile: productpulse
+model-paths: ['models']
+models:
+  productpulse:
+    staging:
+      +materialized: view

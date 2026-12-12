@@ -1,0 +1,4 @@
+# Send only the Dockerfile and dependency lock to the image build.
+*
+!Dockerfile
+!requirements.lock

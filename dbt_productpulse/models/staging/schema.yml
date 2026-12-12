@@ -1,0 +1,89 @@
+version: 2
+models:
+  - name: stg_orders
+    description: Source orders with normalized status and query-time date flags; no rows removed.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_users')", field: id}
+      - name: clean_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['complete', 'cancelled', 'returned', 'processing', 'shipped']}
+  - name: stg_order_items
+    description: Source items with normalized status and temporal flags; no rows removed.
+    columns:
+      - name: id
+        data_tests: [not_null, unique]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_orders')", field: order_id}
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_products')", field: id}
+      - name: inventory_item_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_inventory_items')", field: id}
+      - name: clean_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['complete', 'cancelled', 'returned', 'processing', 'shipped']}
+  - name: stg_users
+    description: Source users with cleaned traffic-source labels; source personal-like fields retained.
+    columns:
+      - name: id
+        data_tests: [not_null, unique]
+  - name: stg_products
+    description: Source products with trimmed category and brand and price flags.
+    columns:
+      - name: id
+        data_tests: [not_null, unique]
+      - name: distribution_center_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_distribution_centers')", field: id}
+  - name: stg_inventory_items
+    description: Source inventory with query-time flags; unsold is a timestamp-based indicator, not confirmed stock.
+    columns:
+      - name: id
+        data_tests: [not_null, unique]
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_products')", field: id}
+      - name: product_distribution_center_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_distribution_centers')", field: id}
+  - name: stg_distribution_centers
+    description: Source distribution centers with trimmed names.
+    columns:
+      - name: id
+        data_tests: [not_null, unique]
+  - name: stg_events
+    description: Source events with cleaned labels and flags for unidentified users and future timestamps.
+    columns:
+      - name: id
+        data_tests: [not_null, unique]
+      - name: session_id
+        data_tests: [not_null]
+      - name: user_id
+        description: Nullable by design; unidentified events are retained.
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('stg_users')", field: id}

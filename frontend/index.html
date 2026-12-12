@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>ProductPulse | Business intelligence</title>
+  <meta name="description" content="An interactive business intelligence dashboard built on simulated TheLook eCommerce data.">
+  <link rel="stylesheet" href="styles.css?v=executive-1">
+  <script defer src="node_modules/echarts/dist/echarts.min.js"></script>
+  <script defer src="data/dashboard-data.js?v=unified-1"></script>
+  <script defer src="app.js?v=unified-1"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="ProductPulse navigation">
+      <div class="brand"><div class="brand-mark">P</div><div><strong>ProductPulse</strong><span>BUSINESS INTELLIGENCE</span></div></div>
+      <div class="workspace-label">WORKSPACE <span>THELOOK</span></div>
+      <nav class="side-nav" aria-label="Dashboard sections">
+        <button type="button" data-page="overview" class="nav-item active" aria-current="page"><span class="nav-icon" data-icon="grid"></span><span>Overview</span></button>
+        <button type="button" data-page="sales" class="nav-item"><span class="nav-icon" data-icon="chart"></span><span>Sales &amp; products</span></button>
+        <button type="button" data-page="customers" class="nav-item"><span class="nav-icon" data-icon="users"></span><span>Customers</span></button>
+        <button type="button" data-page="marketing" class="nav-item"><span class="nav-icon" data-icon="pulse"></span><span>Marketing &amp; website</span></button>
+        <button type="button" data-page="operations" class="nav-item"><span class="nav-icon" data-icon="truck"></span><span>Operations</span></button>
+        <button type="button" data-page="inventory" class="nav-item"><span class="nav-icon" data-icon="box"></span><span>Inventory</span></button>
+        <button type="button" data-page="returns" class="nav-item"><span class="nav-icon" data-icon="return"></span><span>Returns</span></button>
+        <button type="button" data-page="quality" class="nav-item"><span class="nav-icon" data-icon="shield"></span><span>Data quality</span></button>
+      </nav>
+      <div class="sidebar-footer"><div class="dataset-orb">T</div><div><strong>TheLook eCommerce</strong><span>Simulated dataset</span></div></div>
+    </aside>
+    <main class="workspace" id="main-content">
+      <div class="topbar"><div class="topbar-left"><button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">☰</button><span class="crumb">WORKSPACE <span>/</span> <strong id="crumb">OVERVIEW</strong></span></div><div class="topbar-right"><span class="snapshot-dot" aria-hidden="true"></span><span id="snapshot-short">Snapshot</span></div></div>
+      <div class="page-heading"><div><div class="eyebrow" id="page-eyebrow">EXECUTIVE OVERVIEW</div><h1 id="page-title">Clarity behind the numbers.</h1><p id="page-subtitle">A considered view of the business, grounded in data.</p></div><div class="page-controls"><label for="year-select">ORDER YEAR</label><div class="select-wrap"><select id="year-select" aria-label="Select analysis year"></select></div></div></div>
+      <div id="scope-note" class="scope-note" role="status"></div>
+      <div id="content" class="content" aria-live="polite"><div class="loading">Preparing your overview…</div></div>
+      <footer class="footer"><span>THELOOK ECOMMERCE · SIMULATED DATA</span><span>ProductPulse / Analysis workspace</span></footer>
+    </main>
+  </div>
+  <div class="noscript"><noscript>JavaScript is required to use this dashboard.</noscript></div>
+</body>
+</html>

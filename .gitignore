@@ -1,0 +1,13 @@
+.venv/
+node_modules/
+.local/
+__pycache__/
+.pytest_cache/
+target/
+logs/
+*.py[cod]
+*.duckdb
+*.duckdb.wal
+.env
+.env.*
+!.env.example

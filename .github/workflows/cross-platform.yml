@@ -1,0 +1,29 @@
+name: Windows and Linux dashboard checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: tests/browser
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium and Firefox on Linux
+        if: runner.os == 'Linux'
+        timeout-minutes: 4
+        run: npx playwright install --with-deps chromium firefox
+      - name: Test dashboard
+        run: npm test

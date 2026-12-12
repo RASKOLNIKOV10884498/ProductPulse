@@ -1,0 +1,11 @@
+productpulse_bigquery_check:
+  target: sandbox
+  outputs:
+    sandbox:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GOOGLE_CLOUD_PROJECT') }}"
+      dataset: productpulse_analytics
+      location: US
+      threads: 1
+      maximum_bytes_billed: 100000000

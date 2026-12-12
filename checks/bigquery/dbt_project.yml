@@ -1,0 +1,5 @@
+name: productpulse_bigquery_check
+version: '1.0'
+config-version: 2
+profile: productpulse_bigquery_check
+model-paths: ['models']

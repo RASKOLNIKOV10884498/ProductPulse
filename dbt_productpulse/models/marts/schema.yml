@@ -1,0 +1,55 @@
+version: 2
+models:
+  - name: dim_customers
+    description: One simulated customer; excludes names, addresses and emails.
+    columns:
+      - name: customer_id
+        data_tests: [not_null, unique]
+  - name: dim_products
+    description: One product, with its associated distribution center.
+    columns:
+      - name: product_id
+        data_tests: [not_null, unique]
+  - name: fct_order_items
+    description: One order item; preserves source timestamps and flags, with product and inventory context.
+    columns:
+      - name: order_item_id
+        data_tests: [not_null, unique]
+      - name: order_id
+        data_tests: [not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_customers')", field: customer_id}
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_products')", field: product_id}
+      - name: sale_price
+        data_tests: [not_null]
+      - name: inventory_unit_cost
+        data_tests: [not_null]
+  - name: mart_sales_monthly
+    description: Monthly order-item outcomes by category; order counts are not additive across categories.
+    columns:
+      - name: order_month
+        data_tests: [not_null]
+  - name: mart_fulfillment_monthly
+    description: Monthly orders and completion-time measures, based on their current recorded statuses.
+    columns:
+      - name: order_month
+        data_tests: [not_null, unique]
+  - name: mart_customer_cohorts
+    description: Registration month and acquisition source; purchase shares are as-of-query, with unequal cohort ages.
+    columns:
+      - name: registration_month
+        data_tests: [not_null]
+  - name: mart_inventory_category
+    description: Potential unsold units by category and distribution center; not confirmed available stock.
+  - name: mart_events_daily
+    description: Events and distinct sessions by day, type and source; sessions are not additive across groups.
+    columns:
+      - name: event_date
+        data_tests: [not_null]

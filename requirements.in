@@ -1,0 +1,7 @@
+# Direct development dependencies; resolved versions are recorded separately.
+dbt-duckdb==1.11.1
+dbt-bigquery==1.12.4
+google-cloud-bigquery==3.47.2
+duckdb==2.0.1
+pandas==3.1.2
+pytest==9.2.0

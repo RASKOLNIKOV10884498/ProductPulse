@@ -1,0 +1,9 @@
+{
+  "name": "productpulse-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local ProductPulse dashboard for synthetic TheLook data",
+  "dependencies": {
+    "echarts": "6.1.0"
+  }
+}

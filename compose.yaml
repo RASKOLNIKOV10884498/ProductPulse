@@ -1,0 +1,11 @@
+services:
+  productpulse:
+    build:
+      context: .
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    # Mask local Google credentials inside the default container.
+    tmpfs:
+      - /workspace/.local:mode=0700
+    command: ["python", "--version"]
