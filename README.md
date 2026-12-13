@@ -135,7 +135,6 @@ A manually triggered GitHub Actions workflow tests dashboard navigation, charts 
 - Open order statuses, potentially unsold inventory and future-dated timestamps require interpretation and verification.
 - Currency, complete costs, return reasons and marketing spend are unavailable or unverified. Sales value is not profit or ROI.
 - Cohorts have different follow-up windows; current statuses are observed at the snapshot, not necessarily at the end of the selected year.
-- The dashboard is static. It will not update unless the data export and publication process is run again.
 
 ## Project structure
 
