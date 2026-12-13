@@ -15,13 +15,17 @@ To save the HTML, right-click the download link and choose **Save Link As…**, 
 ## Table of contents
 
 - [Dashboard previews](#dashboard-previews)
+- [Project at a glance](#project-at-a-glance)
 - [The business question](#the-business-question)
 - [Dashboard sections](#dashboard-sections)
 - [How to use the dashboard](#how-to-use-the-dashboard)
 - [Example insights](#example-insights)
+- [The dataset and how records connect](#the-dataset-and-how-records-connect)
+- [Cleaning and modelling](#cleaning-and-modelling)
 - [Data and metric definitions](#data-and-metric-definitions)
 - [Architecture](#architecture)
 - [Technology](#technology)
+- [Download and open the HTML file](#download-and-open-the-html-file)
 - [Run locally](#run-locally)
 - [Testing and reconciliation](#testing-and-reconciliation)
 - [Limitations](#limitations)
@@ -41,6 +45,19 @@ To save the HTML, right-click the download link and choose **Save Link As…**, 
 **Operations** — order outcomes and a fulfillment decision brief.
 
 ![ProductPulse operations section](assets/operations.png)
+
+## Project at a glance
+
+**ProductPulse is an end-to-end analytics case study**: it takes simulated retail records, prepares them with SQL and dbt, reconciles a saved BigQuery snapshot, and presents the results in an interactive dashboard. The goal is to help a manager move from a metric to a specific question, an example to inspect, and a sensible next action.
+
+| Question | Answer |
+| --- | --- |
+| Who is it for? | Executives and the sales, product, customer, marketing, operations, inventory and analytics teams. |
+| What problem does it address? | Business metrics can be scattered across teams and presented without context, supporting evidence or a clear action. |
+| What is delivered? | A public dashboard, a downloadable standalone HTML file, analytical models, snapshot export and checks, and browser tests. |
+| Where does the data come from? | TheLook eCommerce, a fictional retail dataset available as a BigQuery public dataset. |
+| Is it live? | The website displays a saved snapshot. It changes only after a new snapshot is prepared and published. |
+| What can it prove? | It demonstrates an analytical workflow and possible business investigations; it does not prove the impact of a management decision. |
 
 ## The business question
 
@@ -80,6 +97,32 @@ These examples use the 2025 selection and the saved synthetic snapshot:
 - **Marketing:** 100,707 sessions recorded a product event, 69,250 matched the product-to-cart sequence and 37,887 matched the full recorded first-event sequence. Validate tracking before testing a journey change; a missing event does not prove abandonment.
 - **Data quality:** 102,446 of 181,466 item records have an item timestamp before the order timestamp. Confirm the meaning of those timestamps before classifying the records as errors.
 
+## The dataset and how records connect
+
+TheLook represents an online retailer using seven source tables. ProductPulse uses their relationships to trace recorded activity and to aggregate results for different teams.
+
+| Source | What a record represents | How it helps the analysis |
+| --- | --- | --- |
+| `users` | A simulated user and registration details. | Groups customers by registration period and recorded acquisition source. |
+| `orders` | An order and its recorded status and timestamps. | Connects a customer to an order and supports order-level operations measures. |
+| `order_items` | An item within an order. | Connects the order to a product and inventory record and supports item-level sales and returns. |
+| `products` | A product and its attributes. | Adds category, brand and product context to item results. |
+| `inventory_items` | An individual inventory record. | Adds recorded cost and distribution-center information; helps examine potential unsold and aged records. |
+| `distribution_centers` | A distribution center. | Gives location context to inventory records. |
+| `events` | A recorded website event. | Supports event counts and a first-event product, cart and purchase path grouped by session and event year. |
+
+A typical order path is **user → order → order item → product and inventory item → distribution center**. An order can contain more than one item, so an order count and an item count answer different questions. Website events provide a separate view of recorded activity; a website purchase event is not automatically a completed order.
+
+## Cleaning and modelling
+
+1. **Stage the sources.** dbt staging models expose the source records and add cleaned labels, statuses and quality flags. The models retain flagged records instead of silently discarding them.
+2. **Build reusable models.** Product and customer dimensions add context. The order-item fact model joins items to orders, products and inventory. Monthly sales and fulfillment, customer cohort, inventory and event models make recurring calculations easier to review.
+3. **Apply consistent definitions.** For example, a completed item requires qualifying recorded item and order statuses and a delivery by the cutoff. Returns, open statuses and future-dated records are treated separately.
+4. **Freeze and reconcile the snapshot.** The Python exporter uses one historical source cutoff and compiles model SQL against it. It checks selected aggregates against independently written source queries and checks related sections before saving the output.
+5. **Publish the presentation.** The dashboard reads the embedded saved data, applies the chosen year or cohort and renders the executive and department views. The public site does not query the source directly.
+
+This is a point-in-time analytical view: it describes what the saved records show at the cutoff, not the exact state at the end of each selected year. See [dbt model details](dbt_productpulse/README.md) and the [dashboard implementation notes](frontend/README.md).
+
 ## Data and metric definitions
 
 The source is [TheLook eCommerce public dataset](https://console.cloud.google.com/marketplace/product/bigquery-public-data/thelook-ecommerce), a synthetic retail dataset available through BigQuery. ProductPulse uses orders, order items, users, products, inventory items, distribution centers and website events.
@@ -108,12 +151,27 @@ The exporter compiles project models against one BigQuery historical source cuto
 
 ## Technology
 
-| Layer | Tools |
+| Technology | Its role in ProductPulse |
 | --- | --- |
-| Source and modelling | Google BigQuery, SQL, dbt |
-| Snapshot and validation | Python, JavaScript, automated reconciliation checks |
-| Dashboard | HTML, CSS, JavaScript, Apache ECharts |
-| Development and delivery | VS Code, Docker, Docker Compose, GitHub, GitHub Pages |
+| **TheLook and BigQuery** | Provide the simulated retail source tables and the query environment. The exporter uses BigQuery's historical source reads to align the snapshot cutoff. |
+| **SQL** | Defines joins, transformations, measures and checks over the source records. |
+| **dbt** | Organizes staging, dimension, fact and analytical models and associated data tests. The dashboard exporter compiles these definitions for its frozen-source queries. |
+| **Python 3.13** | Supports the project environment, source access, snapshot export, reconciliation and validation. Dependencies are pinned in the project lock file. |
+| **HTML, CSS and JavaScript** | Structure and style the dashboard and control its section navigation, year selection, evidence cards and displayed calculations. |
+| **Apache ECharts** | Draws interactive charts from the saved snapshot; the standalone HTML includes the chart library. |
+| **Docker and Docker Compose** | Define a repeatable development environment. Docker is not required to open the published dashboard. |
+| **VS Code** | Development environment used to work with the project files. |
+| **GitHub and GitHub Pages** | Host the repository and serve the public static dashboard. GitHub Actions supplies manually triggered browser checks. |
+| **DuckDB and dbt-duckdb** | Included in the pinned development dependencies; the published dashboard snapshot described here was sourced through BigQuery. |
+
+## Download and open the HTML file
+
+1. Right-click [Download the standalone dashboard HTML](https://raw.githubusercontent.com/RASKOLNIKOV10884498/ProductPulse/main/docs/index.html) and choose **Save Link As…** or **Save linked file as…**.
+2. Save the file somewhere easy to find, such as your Desktop. Use a filename ending in `.html`, for example `ProductPulse.html`.
+3. Double-click the saved file. If your computer asks which application to use, choose a modern browser such as Chrome, Edge, Firefox or Safari.
+4. Make sure JavaScript is enabled. Use the navigation and year selector to explore the saved results.
+
+The downloaded file includes the dashboard's styles, chart library and saved data. It does not need a server, a Google account or a BigQuery connection for viewing. The automated Windows and Linux checks used a temporary local server; direct-file behavior has not been verified on every browser and operating system. If a browser opens the link as text, save the link to a file first instead of viewing the raw link in the browser.
 
 ## Run locally
 
@@ -125,7 +183,7 @@ For dashboard source development, see [frontend/README.md](frontend/README.md). 
 
 The snapshot validator checks matching cutoffs, selected cross-section totals, cohort and funnel boundaries, inventory group totals, example-record rules and prohibited sensitive fields. Separately written source checks were recorded as passed when this snapshot was generated.
 
-A manually triggered GitHub Actions workflow tests dashboard navigation, charts and selected cross-section figures across available years. The initial checks passed on Ubuntu with Chromium and Firefox and on Windows Server with Chrome and Edge. See [Actions](../../actions) for current results. The browser tests use a temporary local server; they do not establish direct-file behavior on every operating system or browser.
+A manually triggered GitHub Actions workflow tests dashboard navigation, charts and selected cross-section figures across available years. The initial checks passed on Ubuntu with Chromium and Firefox and on Windows Server with Chrome and Edge. See [Actions](https://github.com/RASKOLNIKOV10884498/ProductPulse/actions) for current results. The browser tests use a temporary local server; they do not establish direct-file behavior on every operating system or browser.
 
 ## Limitations
 
