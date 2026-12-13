@@ -22,6 +22,10 @@ To save the HTML, right-click the download link and choose **Save Link As…**, 
 - [Example insights](#example-insights)
 - [The dataset and how records connect](#the-dataset-and-how-records-connect)
 - [Cleaning and modelling](#cleaning-and-modelling)
+- [From question to dashboard: the full process](#from-question-to-dashboard-the-full-process)
+- [Calculations: definitions and worked examples](#calculations-definitions-and-worked-examples)
+- [Department investigations: evidence, examples and actions](#department-investigations-evidence-examples-and-actions)
+- [Reading the executive overview](#reading-the-executive-overview)
 - [Data and metric definitions](#data-and-metric-definitions)
 - [Architecture](#architecture)
 - [Technology](#technology)
@@ -122,6 +126,135 @@ A typical order path is **user → order → order item → product and inventor
 5. **Publish the presentation.** The dashboard reads the embedded saved data, applies the chosen year or cohort and renders the executive and department views. The public site does not query the source directly.
 
 This is a point-in-time analytical view: it describes what the saved records show at the cutoff, not the exact state at the end of each selected year. See [dbt model details](dbt_productpulse/README.md) and the [dashboard implementation notes](frontend/README.md).
+
+## From question to dashboard: the full process
+
+ProductPulse was developed around a practical question: **how can several departments use the same retail data to decide what to investigate and improve?** The result is an analytical case study, not a system that has been proven to improve a real company's productivity. Its process is as important as its final charts.
+
+### 1. Explore and understand the source
+
+TheLook contains simulated customers, orders, order items, products, inventory, distribution centers and website events. Exploration means checking the available fields and relationships, counting records, reviewing statuses and dates, and looking for missing or unusual values before deciding what a metric can mean. The source is synthetic, so its patterns may reflect the way it was generated.
+
+The grain—the thing counted by one row—matters throughout. An **order** can contain multiple **order items**; a **user** can place multiple orders; an inventory record is not the same thing as a product; and website **events** and **sessions** are not unique customers. Adding counts across categories or tables without checking their grain can double-count activity.
+
+### 2. Standardize and flag the data
+
+The dbt staging models preserve source records and add analytical fields. Order and item statuses are trimmed and converted to lowercase; text labels such as category, brand and traffic source are trimmed, with empty values handled as missing. Source timestamps and statuses remain available for inspection.
+
+Quality flags identify conditions such as an item timestamp preceding its order, a lifecycle date later than the cutoff, a negative price or an event without a user ID. A flag records an observation for review: an anonymous event may be normal, a future timestamp may represent a scheduled event, and two timestamps may describe different business processes. The project does not automatically delete those records or claim every flag is an error.
+
+### 3. Model business-ready views
+
+The staging models feed reusable dimensions and facts. `dim_customers` holds selected registration and acquisition attributes; `dim_products` holds product context; and `fct_order_items` joins each order line to its order, product and inventory record. Left joins keep the item as the starting grain and allow missing relationships to be flagged rather than silently treated as valid.
+
+The marts summarize data for recurring questions: `mart_sales_monthly` by order month and category; `mart_fulfillment_monthly` by order month; `mart_customer_cohorts` by registration month and source; `mart_inventory_category` by category and associated center; and `mart_events_daily` by event date and type. Separate investigation queries provide evidence and selected examples for the dashboard's deeper department sections.
+
+### 4. Establish one analysis cutoff
+
+The exporter obtains a BigQuery source cutoff and reads the source tables using BigQuery historical reads at that same timestamp. It compiles the dbt model definitions into the queries, replacing the model's time-sensitive clock with the cutoff. This matters because an order can be open at one moment and returned or completed later: using different source times for different sections could produce contradictory numbers.
+
+The snapshot displayed here has a cutoff of **December 12, 2026, 10:47:35 UTC**. A 2025 result means a **2025 cohort observed at that 2026 cutoff**. It is not a reconstruction of what was known on December 31, 2025. Historical source availability is limited by BigQuery's time-travel window; the exported dashboard keeps its own aggregate snapshot, not a complete historical source copy.
+
+### 5. Validate before saving
+
+The export performs dry runs and applies a per-job byte cap, compiles the models against frozen sources, builds department evidence, and compares selected totals with independently written source checks. The validator checks shared cutoffs, selected cross-section totals, relationships between funnel steps and cohorts, inventory group totals, example conditions and prohibited fields. The candidate snapshot is checked before replacing the existing one; a failed check should leave the previous snapshot in place.
+
+These checks increase confidence in the defined measures; they do not prove that a source timestamp has the intended business meaning or that a recommendation will cause a result. Changes to data, definitions or source history can legitimately change a later snapshot.
+
+### 6. Turn evidence into a decision brief
+
+Each department's section moves through **what was observed → why it may matter → a proposed action → what cannot be concluded**. The executive overview brings the signals together and links back to the underlying sections. Its suggested order is a review sequence based on data reliability and observed scale, not a measured ranking of financial impact.
+
+### 7. Deliver a static dashboard
+
+The browser displays the exported data, updates calculations for the selected year and renders charts locally with ECharts. The standalone HTML includes its styles, scripts, chart library and saved data. GitHub Pages serves the same type of static artifact; visitors do not submit BigQuery queries. Refreshing the data and updating the published standalone file require a separate workflow and review.
+
+## Calculations: definitions and worked examples
+
+Unless otherwise stated, these examples use the **2025 selection**, with statuses observed at the shared December 2026 cutoff. Values are rounded for display. Recorded money values have **unverified currency** and should not be described as dollars, refunds or profit.
+
+| Measure | Calculation | Worked result and interpretation |
+| --- | --- | --- |
+| Completed sales value | Sum recorded sale prices of items that qualify as completed and delivered by the cutoff. | 563,512.91 for the 2025 order cohort. Returned and open items are not counted as completed sales. |
+| Completed orders | Count qualifying completed orders, at the **order** grain. | 6,536 orders. This is different from 9,452 completed items because an order can have multiple items. |
+| Average order value | Completed-item sales value ÷ completed orders. | 563,512.91 ÷ 6,536 = **86.22**. It uses completed-item value and completed-order count under the project's definitions. |
+| Return share | Returned items ÷ (returned items + completed items) × 100. | 3,739 ÷ (3,739 + 9,452) = **28.3%**. Open and cancelled items are excluded, so this is not the share of all ordered items. |
+| Year-over-year value change | (Selected-year completed value ÷ prior-year completed value − 1) × 100. | (563,512.91 ÷ 407,740.23 − 1) × 100 = **38.2%** versus 2024. Both years' outcomes are observed at the same snapshot, not their respective year ends. |
+| Estimated product margin | Sum qualifying item sale price minus recorded inventory cost. | The 2025 dashboard shows 292,392.64. Missing costs can affect this sum; it excludes shipping, wages, marketing and other expenses and is not net profit. |
+| Open-status share | Processing or shipped orders ÷ orders created in the cohort × 100. | (5,285 + 7,899) ÷ 26,283 = **50.2%**. This is a recorded-status share, not a verified late-delivery rate. |
+| Website path | Count sessions with a first product event, then count those whose first cart follows it, then those whose first purchase follows the cart. | 69,250 ÷ 100,707 = **68.8%** reached the recorded cart step; 37,887 ÷ 69,250 = **54.7%** reached the recorded purchase step among those with a product-to-cart path. |
+| Aged share | Potentially unsold records created at least 180 days before the snapshot ÷ potentially unsold records × 100. | 286,674 ÷ 310,104 = **92.4%**. This is record age, not confirmed time on a warehouse shelf. |
+| Quality flag share | Flagged records ÷ records checked in the same source table × 100. | 102,446 ÷ 181,466 = **56.5%** of order-item records have an item timestamp before the order timestamp. The figure is a flag rate, not a confirmed error rate. |
+
+**Delivery time** is calculated from order creation to delivery for completed orders with a valid chronological shipment-and-delivery sequence. The dashboard combines monthly means weighted by their valid order counts, giving approximately **3.99 days** for 2025; because the model rounds monthly means, the combined display can differ slightly from a mean computed on unrounded individual intervals. The detailed operations investigation also shows a median of approximately **4.00 days** and a 90th percentile of approximately **6.23 days** for its valid completed-order cohort. These measures exclude open and returned orders and do not measure performance against a delivery promise.
+
+**Customer follow-up requires care.** A customer is eligible for the 90-day view only after a full 90 days have elapsed between registration and the snapshot. The completed-within-90 measure requires an order placed after registration, delivered before the 90-day boundary and still recorded as complete at the snapshot. A later return can change current status. It is a cohort measure, not a measure of retention or churn.
+
+## Department investigations: evidence, examples and actions
+
+The examples below are selected synthetic records, not random samples. An individual order or session illustrates what the fields say; it cannot establish why a customer behaved a certain way. Actions are proposals for management to investigate, not completed work or measured savings.
+
+### Sales and product: where is completed value concentrated?
+
+**Evidence.** Outerwear & Coats leads the 2025 completed-item categories with **74,525.11** in value from **485 completed items**. Dividing 74,525.11 by the overall 563,512.91 gives **13.2%** of completed-item value. The same category also has **177 returned items**: 177 ÷ (177 + 485) = **26.7%** among its completed-or-returned items. Looking at sales and returns together avoids treating recorded completed sales as the whole product story.
+
+**Example.** The product *Darla* has two completed items and 1,998.00 in recorded completed value. One example is simulated order **3759**, placed March 3 and delivered March 5, 2025, with item value 999.00. Its item-creation timestamp is flagged as preceding the order; the timestamp meaning needs checking. Two items and one illustrated order are too little to establish a reliable product trend.
+
+**Management action.** Sales and product should review the leading category's product and brand mix alongside returns. Inventory should verify availability and replenishment records before increasing purchases. If a focused product change is justified, test it with a comparable baseline and monitor completed sales and returns together. The data does not reveal unmet demand, customer preferences, full costs or the cause of the category's rank.
+
+### Returns: what should the team investigate first?
+
+**Evidence.** Across 2025, **3,739 of 13,191** items with either a completed or returned outcome were returned: **28.3%**. The deeper jeans investigation records **2,771** jeans items in total, including **266 returned** and **704 completed**. Its settled-outcome return share is 266 ÷ (266 + 704) = **27.4%**; the other **1,801** items are outside that denominator. It is not correct to divide 266 by all 2,771 and call the result the same metric.
+
+**Example.** Simulated order **10102** contains a returned Volcom Kinkade jean: ordered January 1, delivered January 5 and marked returned January 6, 2025. Its item creation timestamp is flagged as earlier than the order. The timestamps show a recorded sequence; they do not explain the return reason or establish whether the return timestamp represents a request, shipment or receipt.
+
+**Management action.** The returns and product teams should collect item-level reasons and review high-volume brands or products; the data team should verify lifecycle timestamp meanings. If evidence supports a recurring issue, test a narrow change such as clearer sizing guidance, then compare returns and completed sales over equal follow-up windows. The recorded returned value is not a verified refund or loss.
+
+### Customers: what happens after registration?
+
+**Evidence.** The 2025 cohort contains **12,268 registrations**. By the snapshot, **3,348** had at least one order recorded complete: 3,348 ÷ 12,268 = **27.3%**. All 12,268 had a full 90-day observation window. Of those, **2,440** placed an order within 90 days (**19.9%**) and **600** had an order delivered within 90 days and still recorded complete at the snapshot (**4.9%**). The two outcomes answer different questions; current status can change after a later return.
+
+**Example.** One synthetic Search-source journey registered January 2, placed order **81345** on March 15 and had it delivered March 16, 2025. Another selected journey registered January 1 and has no recorded order through the cutoff. A third has returned order **98000**, placed June 23 and marked returned July 1. None of these isolated journeys tells us the person's intent or proves a channel caused an outcome.
+
+**Management action.** Customer and product teams can map the steps from registration to first completed order and investigate friction with suitable research. Marketing should compare similar registration periods and follow-up windows, rather than infer ROI from source labels. Test a specific onboarding change against a control and track first completed orders, later purchases and returns.
+
+### Marketing and website: what does the recorded path show?
+
+**Evidence.** For 2025, **100,707 sessions** had a product event; **69,250** matched the recorded product-to-cart sequence; **37,887** matched product-to-cart-to-purchase. The full-path count is **37.6%** of product sessions. These are first-event sequences grouped by session and event year, with source taken from the first product event. They are not a verified checkout conversion rate or a count of unique customers.
+
+**Three example paths.** One Organic-source example records product at **01:56:44 UTC**, cart at **01:57:12** and purchase at **01:57:15** on January 1, 2025. An Email-source example records product and cart but no purchase in the selected session. A Facebook-source example records a product event but no cart or purchase in that session. The latter two paths do not prove the visitor abandoned a purchase; tracking gaps or activity in another session may explain a missing step.
+
+**Management action.** First check event collection, identity coverage, consent and event definitions. Then test one specific journey improvement against comparable traffic and look at independently verified completed orders as well as recorded event paths. Marketing spend is not available, so these figures do not establish campaign ROI.
+
+### Operations: which statuses deserve a check?
+
+**Evidence.** Of **26,283** orders created in 2025, **5,285** are recorded processing and **7,899** shipped at the snapshot: **13,184**, or **50.2%**, in those two recorded statuses. The analysis counts all 13,184 as at least 90 days since order creation at the cutoff. That is not time spent in the status, a promised delivery date or proof that any order is delayed.
+
+**Examples.** Simulated order **35968** was placed January 1 and delivered January 6, 2025. Order **99694** was created January 1 and remains recorded processing without shipment or delivery dates. Order **3997** was created January 1, marked shipped January 2 and has no delivery date in the example. Each suggests a different verification question, but the source does not confirm what occurred in the warehouse or with the carrier.
+
+**Management action.** Reconcile a sample of open statuses with warehouse, carrier and delivery records; confirm whether the system failed to update or the order still needs attention. Establish a definition of an exception using a real promised date before reporting a delay rate. Monitor valid delivery intervals separately from open statuses.
+
+### Inventory: where should a stock check begin?
+
+**Evidence.** The all-years snapshot contains **489,990 inventory records** created by the cutoff. **310,104** had no sale recorded by then and are classified as potentially unsold. Of those, **286,674**, or **92.4%**, were created at least 180 days before the cutoff. Category and center groupings indicate where to start checking records, but they do not verify physical quantity, current location or asset value.
+
+**Three record examples.** Record **194984** has a 2020 creation date and no recorded sale by the cutoff. Record **49067** was created on the snapshot date and has a sale timestamp on the following day, so it is still counted as potentially unsold *at the cutoff*. Record **113768** has a sale recorded by the cutoff and is outside that unsold count. These selected records illustrate the as-of rule, not typical stock conditions.
+
+**Management action.** Sample high-volume category-and-center groups, check physical stock and reconcile disposals, transfers and delayed sale records. Only after verifying quantity, location and economics should the team consider a transfer, markdown or correction. A future-dated sale is not a forecast.
+
+### Data quality: can the other teams trust the definitions?
+
+**Evidence.** **102,446 of 181,466** item records have an item-creation timestamp before the linked order timestamp (**56.5%**). Across all source years, **1,124,739 of 2,427,330** website events have no user ID (**46.3%**). The source also contains **1,332** order delivery timestamps and **1,580** website event timestamps after the saved cutoff. Counts come from different tables and may overlap; adding them would not give a count of distinct bad records.
+
+**Examples.** Item **144592** for order **99694** has an item creation timestamp before the order timestamp. Order **86998** has a delivery timestamp later than the saved cutoff. Event **1383165** is recorded without a user ID, and event **1070171** has a timestamp after the cutoff. A timestamp that was future-dated at the cutoff can become historical later; missing identity may be expected for anonymous browsing.
+
+**Management action.** Data owners should document what each timestamp represents and how anonymous traffic is expected to appear. The analytics team should assess which metrics are affected, keep flags visible and refine tests after confirming source behavior. Compare the same flag definitions at subsequent snapshots rather than assuming the flags are corrections already made.
+
+## Reading the executive overview
+
+The overview connects these findings for management: validate data foundations, investigate return volume, reconcile open statuses, check aging inventory records, review the leading category, examine the first 90 days after registration and validate the website journey. Each card includes a scope and limitation. Inventory and data-quality cards use the all-years snapshot; sales, returns and operations use order cohorts; customers use registration cohorts; marketing uses event year. Different units and denominators should not be compared as if they describe the same population.
+
+A practical management sequence is to assign an owner to each investigation, verify the underlying records and definitions, choose one testable change, and agree on a baseline and follow-up period. ProductPulse presents the evidence and suggested next steps; it does not record that these actions have been executed.
 
 ## Data and metric definitions
 
