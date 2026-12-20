@@ -1,3 +1,5 @@
+![ProductPulse](https://raw.githubusercontent.com/RASKOLNIKOV10884498/RASKOLNIKOV10884498/main/assets/ProductPulse.png)
+
 # ProductPulse
 
 **An interactive business intelligence dashboard that turns simulated e-commerce data into evidence, management priorities and next steps.**
