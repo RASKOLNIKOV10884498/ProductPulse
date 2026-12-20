@@ -1,0 +1,29 @@
+name: Snapshot checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test point-in-time SQL compilation
+        run: python -m unittest discover -s frontend/scripts -p test_frozen_models.py -v
+      - run: npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+      - name: Reconcile snapshot metrics and check for sensitive fields
+        run: node frontend/scripts/verify_snapshot.mjs
+      - name: Confirm inconsistent snapshots are rejected
+        run: node frontend/scripts/test_reconciliation.mjs

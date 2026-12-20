@@ -1,18 +1,16 @@
 ![ProductPulse](https://raw.githubusercontent.com/RASKOLNIKOV10884498/RASKOLNIKOV10884498/main/assets/ProductPulse.png)
 
-# ProductPulse
+# ProductPulse | E-commerce analytics
 
-**An interactive business intelligence dashboard that turns simulated e-commerce data into evidence, management priorities and next steps.**
+[![Snapshot checks](https://github.com/RASKOLNIKOV10884498/ProductPulse/actions/workflows/quality.yml/badge.svg)](https://github.com/RASKOLNIKOV10884498/ProductPulse/actions/workflows/quality.yml)
 
-[![Live dashboard](https://img.shields.io/badge/OPEN-LIVE%20DASHBOARD-315f60?style=for-the-badge)](https://raskolnikov10884498.github.io/ProductPulse/) [![Download HTML](https://img.shields.io/badge/DOWNLOAD-STANDALONE%20HTML-776b4d?style=for-the-badge)](https://raw.githubusercontent.com/RASKOLNIKOV10884498/ProductPulse/main/docs/index.html)
+[**Explore the dashboard**](https://raskolnikov10884498.github.io/ProductPulse/) · [See the SQL models](dbt_productpulse/models) · [Inspect the checks](.github/workflows/quality.yml) · [Download standalone HTML](https://raw.githubusercontent.com/RASKOLNIKOV10884498/ProductPulse/main/docs/index.html)
 
-### [▶ Open the live ProductPulse dashboard](https://raskolnikov10884498.github.io/ProductPulse/)
+**Which products deserve a closer look at returns?** In the 2025 selection, 3,739 items were returned and 9,452 were completed. That puts the return share at **28.3% of items with either outcome**. Including items still in transit would change the denominator before we know their outcome.
 
-### [↓ Download the standalone HTML dashboard](https://raw.githubusercontent.com/RASKOLNIKOV10884498/ProductPulse/main/docs/index.html)
+I used BigQuery and dbt to connect orders, items and browsing events, then built an interactive dashboard with JavaScript and ECharts. To explore the finding, select **2025** and compare return shares alongside item counts. A product with one return in two sales deserves a different level of confidence than one with 500 in 1,000.
 
-To save the HTML, right-click the download link and choose **Save Link As…**, save it with an `.html` extension, then open it in a modern browser. The file contains its charts and data and does not need a server or a BigQuery connection to view. JavaScript must be enabled.
-
-> **Data context:** TheLook is a simulated e-commerce dataset. This dashboard is a portfolio case study, not evidence of a real company’s performance. The displayed results are a saved snapshot, not live data.
+> TheLook simulates an online store. The dashboard uses a saved snapshot and opens without a BigQuery account. To use it offline, save the standalone link as an HTML file and open it with JavaScript enabled.
 
 ## Table of contents
 
@@ -296,7 +294,7 @@ The exporter compiles project models against one BigQuery historical source cuto
 | **Apache ECharts** | Draws interactive charts from the saved snapshot; the standalone HTML includes the chart library. |
 | **Docker and Docker Compose** | Define a repeatable development environment. Docker is not required to open the published dashboard. |
 | **VS Code** | Development environment used to work with the project files. |
-| **GitHub and GitHub Pages** | Host the repository and serve the public static dashboard. GitHub Actions supplies manually triggered browser checks. |
+| **GitHub and GitHub Pages** | Host the repository and serve the public static dashboard. GitHub Actions runs automatic snapshot checks and manually triggered browser checks. |
 | **DuckDB and dbt-duckdb** | Included in the pinned development dependencies; the published dashboard snapshot described here was sourced through BigQuery. |
 
 ## Download and open the HTML file
@@ -318,6 +316,8 @@ For dashboard source development, see [frontend/README.md](frontend/README.md). 
 
 The snapshot validator checks matching cutoffs, selected cross-section totals, cohort and funnel boundaries, inventory group totals, example-record rules and prohibited sensitive fields. Separately written source checks were recorded as passed when this snapshot was generated.
 
+[Snapshot checks](.github/workflows/quality.yml) run on pull requests and pushes to main without warehouse credentials. They test how the SQL captures a consistent point in time, compare totals across dashboard sections and check for sensitive fields. The [negative tests](frontend/scripts/test_reconciliation.mjs) also introduce deliberate errors to verify that validation catches them.
+
 A manually triggered GitHub Actions workflow tests dashboard navigation, charts and selected cross-section figures across available years. The initial checks passed on Ubuntu with Chromium and Firefox and on Windows Server with Chrome and Edge. See [Actions](https://github.com/RASKOLNIKOV10884498/ProductPulse/actions) for current results. The browser tests use a temporary local server; they do not establish direct-file behavior on every operating system or browser.
 
 ## Limitations
@@ -338,7 +338,7 @@ ProductPulse/
 ├── dbt_productpulse/        # Staging, analytical models and dbt tests
 ├── checks/                  # BigQuery connection checks
 ├── tests/browser/           # Cross-platform browser tests
-├── .github/workflows/       # Manually triggered browser checks
+├── .github/workflows/       # Automatic snapshot checks and manual browser tests
 ├── BIGQUERY.md              # BigQuery setup and refresh notes
 └── Dockerfile, compose.yaml # Reproducible development environment
 ```
