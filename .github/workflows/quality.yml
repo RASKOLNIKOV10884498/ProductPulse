@@ -27,3 +27,9 @@ jobs:
         run: node frontend/scripts/verify_snapshot.mjs
       - name: Confirm inconsistent snapshots are rejected
         run: node frontend/scripts/test_reconciliation.mjs
+      - name: Check dashboard accessibility, keyboard controls and layout
+        working-directory: .github/browser
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node check.cjs

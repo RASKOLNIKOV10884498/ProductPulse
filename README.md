@@ -38,3 +38,5 @@ node frontend/scripts/test_reconciliation.mjs
 ```
 
 [Download the standalone dashboard](https://raw.githubusercontent.com/RASKOLNIKOV10884498/ProductPulse/main/docs/index.html) to explore it offline.
+
+[Run the dashboard accessibility and keyboard checks](.github/browser/README.md)

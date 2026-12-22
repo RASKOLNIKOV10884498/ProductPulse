@@ -63,12 +63,25 @@
     if (!pages[page]) return;
     currentPage=page;
     history.replaceState(null,'',`#${page}`);
-    sidebar.classList.remove('open'); menuToggle.setAttribute('aria-expanded','false');
+    if (sidebar.classList.contains('open')) closeMenu();
     render();
     document.getElementById('main-content').scrollIntoView({behavior:'auto',block:'start'});
   }
   document.querySelectorAll('[data-page]').forEach(button => button.addEventListener('click',() => setPage(button.dataset.page)));
-  menuToggle.addEventListener('click',() => { const open=sidebar.classList.toggle('open'); menuToggle.setAttribute('aria-expanded',String(open)); });
+  function closeMenu() {
+    sidebar.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.focus();
+  }
+  menuToggle.addEventListener('click', () => {
+    if (sidebar.classList.contains('open')) return closeMenu();
+    sidebar.classList.add('open');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    sidebar.querySelector('[aria-current="page"]').focus();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && sidebar.classList.contains('open')) closeMenu();
+  });
   window.addEventListener('hashchange',() => {const page=location.hash.slice(1); if(pages[page] && page!==currentPage){currentPage=page;render();}});
 
   function seriesForYear(rows, field) { return rows.filter(row => String(row[field]).slice(0,4) === currentYear); }
